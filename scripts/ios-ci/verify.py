@@ -1,20 +1,21 @@
-"""Verify device/simulator platform from Mach-O load commands, including the widget."""
+"""Verify device/simulator platform and architecture, including the widget."""
 import hashlib
+import os
 from pathlib import Path
 import plistlib
 import struct
 import sys
 import zipfile
 
-def platform(binary):
+def platform(binary, expected_cpu=0x100000C):
     if binary[:4] == b"\xca\xfe\xba\xbe":
         for index in range(struct.unpack_from(">I", binary, 4)[0]):
             cpu, _, start, length, _ = struct.unpack_from(">5I", binary, 8 + 20 * index)
-            if cpu == 0x100000C:
-                return platform(binary[start:start+length])
+            if cpu == expected_cpu:
+                return platform(binary[start:start+length], expected_cpu)
     magic, cpu = struct.unpack_from("<II", binary)
-    if (magic, cpu) != (0xfeedfacf, 0x100000C):
-        raise ValueError("Expected arm64 Mach-O")
+    if (magic, cpu) != (0xfeedfacf, expected_cpu):
+        raise ValueError("Unexpected Mach-O architecture")
     pos = 32
     for _ in range(struct.unpack_from("<I", binary, 16)[0]):
         cmd, size = struct.unpack_from("<II", binary, pos)
@@ -26,6 +27,10 @@ def platform(binary):
 for filename in sys.argv[1:]:
     file = Path(filename)
     device = file.suffix == ".ipa"
+    arch = "arm64" if device else os.environ.get("IOS_SIMULATOR_ARCH", "arm64")
+    if arch not in ("arm64", "x86_64"):
+        raise ValueError("Unsupported simulator architecture")
+    cpu = 0x100000C if arch == "arm64" else 0x1000007
     prefix = "Payload/app.app/" if device else "app.app/"
     with zipfile.ZipFile(file) as src:
         for folder, identifier in [("", "com.hdukk.studyhelper"),
@@ -33,9 +38,9 @@ for filename in sys.argv[1:]:
             info = plistlib.loads(src.read(prefix + folder + "Info.plist"))
             if info["CFBundleIdentifier"] != identifier or info["StudyHelperAppGroup"] != "group.com.hdukk.studyhelper":
                 raise ValueError(identifier)
-            if platform(src.read(prefix + folder + info["CFBundleExecutable"])) != (2 if device else 7):
+            if platform(src.read(prefix + folder + info["CFBundleExecutable"]), cpu) != (2 if device else 7):
                 raise ValueError("Wrong platform " + identifier)
-            print(identifier, info["CFBundleShortVersionString"], "arm64", info["DTPlatformName"])
+            print(identifier, info["CFBundleShortVersionString"], arch, info["DTPlatformName"])
         for lib in ("libarkui_ios", "libbridge", "libdata_relationalstore", "libweb_webview"):
             src.getinfo(prefix + f"Frameworks/{lib}.framework/{lib}")
         if any(n.endswith((".local.json", ".p12", ".map")) for n in src.namelist()):

@@ -37,7 +37,7 @@ jobs:
       actions: read
     env:
       RETEST: "${{ github.event_name == 'push' && startsWith(github.event.head_commit.message, 'retest(ios): ') }}"
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v6
@@ -118,7 +118,7 @@ jobs:
 
   diagnostics:
     if: github.event_name == 'push' || !inputs.xcode_diagnostics
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 30
     env:
       RUN_XCODE_DIAGNOSTICS: 'true'
@@ -152,7 +152,7 @@ jobs:
   adhoc:
     if: always() && !cancelled() && github.event_name == 'workflow_dispatch' && inputs.sign_adhoc && needs.regression.result == 'success' && needs.native.result == 'success' && (inputs.xcode_diagnostics || needs.diagnostics.result == 'success')
     needs: [regression, native, diagnostics]
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 25
     environment: ios-adhoc
     steps:

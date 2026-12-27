@@ -13,8 +13,11 @@ case "$sdk" in
   *) exit 2 ;;
 esac
 mkdir -p report packages
+arch=arm64
+if [[ "$sdk" == iphonesimulator ]]; then arch=$(uname -m); fi
+case "$arch" in arm64|x86_64) ;; *) echo "Unsupported architecture: $arch"; exit 2 ;; esac
 xcodebuild -project .arkui-x/ios/app.xcodeproj -target app -configuration Release \
-  -sdk "$sdk" ARCHS=arm64 ONLY_ACTIVE_ARCH=NO ENABLE_USER_SCRIPT_SANDBOXING=NO \
+  -sdk "$sdk" ARCHS="$arch" ONLY_ACTIVE_ARCH=NO ENABLE_USER_SCRIPT_SANDBOXING=NO \
   SYMROOT="$RUNNER_TEMP/$sdk/build" OBJROOT="$RUNNER_TEMP/$sdk/obj" \
   CONFIGURATION_BUILD_DIR="$RUNNER_TEMP/$sdk/products" "${flags[@]}" build \
   > "report/$sdk.log" 2>&1 || {
@@ -41,4 +44,4 @@ else
   package=packages/StudyHelper-simulator.app.zip
   ditto -c -k --keepParent "$app" "$package"
 fi
-python3 scripts/ios-ci/verify.py "$package"
+IOS_SIMULATOR_ARCH="$arch" python3 scripts/ios-ci/verify.py "$package"

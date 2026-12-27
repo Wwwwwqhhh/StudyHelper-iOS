@@ -44,7 +44,7 @@ collect() {
 }
 trap collect EXIT
 xcodebuild test -project .arkui-x/ios/app.xcodeproj -scheme CloudUITests \
-  -configuration Release -destination "platform=iOS Simulator,id=$device,arch=arm64" \
+  -configuration Release -destination "platform=iOS Simulator,id=$device,arch=$(uname -m)" \
   -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/tests.xcresult" \
   -derivedDataPath "$RUNNER_TEMP/ui" -quiet ENABLE_USER_SCRIPT_SANDBOXING=NO \
   CODE_SIGN_IDENTITY=- ONLY_ACTIVE_ARCH=YES
