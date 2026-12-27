@@ -37,7 +37,8 @@ jobs:
       actions: read
     env:
       RETEST: "${{ github.event_name == 'push' && startsWith(github.event.head_commit.message, 'retest(ios): ') }}"
-    runs-on: macos-15-intel
+    runs-on: >-
+      ${{ github.event_name == 'push' && startsWith(github.event.head_commit.message, 'retest(ios): ') && 'ubuntu-latest' || 'macos-15-intel' }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v6
@@ -57,14 +58,13 @@ jobs:
           git diff --exit-code "$sha" HEAD -- .arkui-x/ios entry AppScope scripts/prepare-ios-speech-runtime.py scripts/ios-ci/entry.zip scripts/ios-ci/sdk.py scripts/ios-ci/build.sh scripts/ios-ci/verify.py scripts/ios-ci/prepare-native.py scripts/ios-ci/ui.rb scripts/ios-ci/CloudUITests.swift scripts/ios-ci/read-screen.swift
           # Reuse UI evidence only when the native sources and test scenario match.
           gh run view "$run" --json jobs -q '.jobs[] | select(.name == "diagnostics") | .conclusion' | grep -Fx success
-          mkdir -p report "$RUNNER_TEMP/iphonesimulator/products"
+          mkdir -p report
           number=$(gh run view "$run" --json number -q .number)
           gh run download "$run" -n "StudyHelper-iOS-$number" -D packages
           gh run download "$run" -n "iOS-diagnostics-$number" -D report/verified-diagnostics
           python3 -c 'import json; r=json.load(open("report/verified-diagnostics/tests.json")); assert r["result"] == "Passed" and r["failedTests"] == 0 and r["passedTests"] > 0'
           python3 scripts/ios-ci/snapshot.py
           IOS_SIMULATOR_ARCH="$(uname -m)" python3 scripts/ios-ci/verify.py packages/StudyHelper-unsigned.ipa packages/StudyHelper-simulator.app.zip
-          ditto -x -k packages/StudyHelper-simulator.app.zip "$RUNNER_TEMP/iphonesimulator/products"
           echo "Reused source-identical products and passed XCUITest report from run $run at $sha" > report/source.txt
       - uses: actions/cache@v5
         if: env.RETEST != 'true'
@@ -108,7 +108,7 @@ jobs:
           bash -x scripts/ios-ci/simulator.sh 2>&1 | tee report/simulator.log
       - name: Collect diagnostics
         timeout-minutes: 2
-        if: always() && !cancelled()
+        if: always() && !cancelled() && env.RETEST != 'true'
         run: |
           mkdir -p report
           xcrun simctl list devices available > report/devices.txt
