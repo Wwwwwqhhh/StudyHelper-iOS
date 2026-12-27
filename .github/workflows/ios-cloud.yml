@@ -123,7 +123,8 @@ jobs:
           retention-days: 7
 
   diagnostics:
-    if: (github.event_name == 'push' || !inputs.xcode_diagnostics) && !(github.event_name == 'push' && startsWith(github.event.head_commit.message, 'retest(ios): '))
+    if: >-
+      (github.event_name == 'push' || !inputs.xcode_diagnostics) && !(github.event_name == 'push' && startsWith(github.event.head_commit.message, 'retest(ios): '))
     runs-on: macos-15-intel
     timeout-minutes: 30
     env:
