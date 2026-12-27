@@ -1,0 +1,30 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0;background:#fff;color:#28352b;font:14px sans-serif}
+canvas{display:block;max-width:100%;height:auto;margin:0 auto 12px}
+canvas[hidden]{display:none}
+#status,#slide{padding:12px}#slide{white-space:pre-wrap;overflow-wrap:anywhere}
+.document-page{max-width:960px;margin:0 auto 16px;background:#faf9f5;border:1px solid #e5e6df;border-radius:8px;overflow:hidden}
+.document-page header{padding:9px 12px;color:#58665e;border-bottom:1px solid #e5e6df}
+.page-content>canvas{width:100%;margin:0 auto}
+.slide-canvas{position:relative;width:100%;overflow:hidden;container-type:inline-size;white-space:normal}
+.slide-object{box-sizing:border-box}
+.slide-object>canvas,.slide-object>svg{width:100%;height:100%;margin:0;display:block}
+.slide-text{box-sizing:border-box;display:flex;flex-direction:column;width:100%;height:100%;overflow:hidden}
+.slide-text>div{flex:none;overflow-wrap:break-word}
+.slide-table{width:100%;height:100%;table-layout:fixed;border-collapse:collapse}
+.slide-table td{border:1px solid #aaa;vertical-align:top}
+.slide-layout-notice{position:absolute;inset:0;display:grid;place-content:center;color:#66746a}
+</style></head>
+<body><div id="status">本机资料预览</div><canvas id="page" hidden></canvas><section id="slide"></section>
+<script src="./vendor/jszip.min.js"></script><script src="./vendor/cfb.min.js"></script>
+<script src="./vendor/html2canvas.min.js"></script>
+<script type="module">
+import * as pdfjsLib from './pdf.js';
+import * as worker from './pdf.worker.js';
+globalThis.pdfjsLib=pdfjsLib;
+globalThis.pdfjsWorker=worker;
+await import('./reader.js');
+console.info('KNOWLEDGE_PDF_READY');
+</script></body></html>

@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { readFile } from 'node:fs/promises';
+import { stripTypeScriptTypes } from 'node:module';
+import { createNativeCrypto } from '../tools/agent-runtime/src/runtime-adapter.mjs';
+import { runGraph } from '../tools/agent-runtime/src/graph.mjs';
+const paths=['models/AIConfigModels.ets','models/AIChatModels.ets','services/AIConfigParser.ets','services/OpenAIChatService.ets','agent/AgentModels.ets','agent/AgentModelBridge.ets','agent/AgentRuntimeService.ets'];
+const parts=await Promise.all(paths.map(async p=>(await readFile(new URL('../entry/src/main/ets/'+p,import.meta.url),'utf8')).replace(/^import\s+.*from\s+['"].*['"];?\r?\n/gm,'')));
+const {OpenAIChatService,AgentRuntimeService,AgentModelBridge}=await import('data:text/javascript;base64,'+Buffer.from(stripTypeScriptTypes(parts.join('\n'),{mode:'transform'})).toString('base64'));
+const config=()=>({schemaVersion:1,activeProfile:'test',connectTimeoutMs:1200,readTimeoutMs:8000,profiles:[{id:'test',displayName:'test',provider:'custom',protocol:'openai-chat-completions',baseUrl:'https://example.com/v1',model:'existing-model',credentialId:'ref',supportsAudioInput:false,supportsToolCalling:true}]});
+test('native crypto fills only the integer view and rejects invalid requests',()=>{const c=createNativeCrypto(n=>new Uint8Array(n).fill(7),()=> 'uuid');const all=new Uint8Array(12);const view=new Uint16Array(all.buffer,4,2);assert.equal(c.getRandomValues(view),view);assert.deepEqual([...all],[0,0,0,0,7,7,7,7,0,0,0,0]);assert.throws(()=>c.getRandomValues(new Float32Array(1)),TypeError);assert.throws(()=>c.getRandomValues(new Uint8Array(65537)),{name:'QuotaExceededError'});});
+test('cancelling an in-flight request preserves actual model usage counts',async()=>{
+  let release,started;const began=new Promise(r=>started=r);
+  const response=new Promise(r=>release=r);
+  const bridge=new AgentModelBridge(new OpenAIChatService({send:async()=>{started();return response;},cancel(){}},{getKey:()=> 'anonymous-test-key'}),config());
+  const runtime=new AgentRuntimeService(bridge,{runGraph},{execute:()=>assert.fail('cancelled tool')});
+  const pending=runtime.run({runId:'cancel-count',sessionId:'s',userText:'hello',historyJson:'[]',toolsJson:'[]',nowDate:'2026-11-01'});
+  await began;runtime.cancel('cancel-count');release({statusCode:200,body:JSON.stringify({choices:[{finish_reason:'stop',message:{content:'late'}}]})});
+  const outcome=await pending;assert.equal(outcome.status,'cancelled');assert.equal(outcome.modelCalls,1);assert.equal(outcome.toolCalls,0);
+});

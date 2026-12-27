@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><title>课程知识库解析验证样例</title>
+<style>
+@page { size:A4; margin:20mm; } body {font-family:"Microsoft YaHei",sans-serif;color:#263c35;font-size:13px;line-height:1.8;} h1{font-size:24px} h2{font-size:19px} section{break-after:page} section:last-child{break-after:auto} table{border-collapse:collapse;width:100%} td,th{border:1px solid #aaa;padding:8px} .note{color:#65756d} code{font-family:Consolas,monospace} .columns{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+</style>
+<section>
+<h1>解析验证样例：计算机网络</h1>
+<p class="note">本文件由项目编写用于测试中文文字、页码、公式附近文字和表格提取，不是教师课件，也不是课程考试依据。</p>
+<h2>1. 流量控制与拥塞控制</h2>
+<p>流量控制防止发送方使接收方缓冲区溢出。拥塞控制则关注网络承载能力，二者目的不同。</p>
+<p>接收窗口记为 rwnd，拥塞窗口记为 cwnd。简化条件下，发送窗口受到 min(rwnd, cwnd) 的约束。</p>
+<table><tr><th>概念</th><th>关注对象</th><th>易错点</th></tr><tr><td>流量控制</td><td>接收方处理能力</td><td>不等于防止整个网络拥塞</td></tr><tr><td>拥塞控制</td><td>网络拥塞程度</td><td>不能仅凭接收缓存大小决定</td></tr></table>
+<h2>例题</h2><p>已知 rwnd=12 KB，cwnd=8 KB，忽略其他限制时，发送方窗口上限是多少？</p>
+<p>解答：min(12, 8)=8 KB。不能直接相加得到20 KB。</p>
+<p>页码核对：此页应为第1页。</p>
+</section>
+<section><h1>2. TCP 与 UDP</h1>
+<div class="columns"><div><h2>TCP</h2><p>传输控制协议（TCP）提供面向连接的可靠、有序字节流。应用层仍需定义自己的消息边界。</p><p>“可靠传输”不表示网络永远不丢包；协议可借助确认和重传处理丢失。</p></div><div><h2>UDP</h2><p>用户数据报协议（UDP）保留数据报边界，不提供 TCP 那样的可靠有序传输保证。</p><p>此处使用双栏，检查提取结果是否把左右栏文字交错拼接，不能只检查有没有读到关键词。</p></div></div>
+<h2>代码和符号</h2><pre><code>window = min(receiver_window, congestion_window)
+if (ack_received) {
+  update_window();
+}</code></pre><p>特殊字符核对：α、β、≤、≥、×、中文标点“定义与条件”。</p><p>页码核对：此页应为第2页。</p></section>
+<section><h1>3. 资料隔离与引用</h1><p>检索“流量控制和拥塞控制有什么区别”，应优先定位第1页，而不是只因为TCP一词出现就指向第2页。</p><p>检索“这份资料里的牛顿第二定律”，应说明未找到相关资料，不应用本文回答物理问题。</p><p>替换和删除本资料后，已有聊天引用应保留原来的引用摘录，不能假装是新版本的原文。</p><p>页码核对：此页应为第3页。</p></section></html>

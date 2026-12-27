@@ -1,0 +1,14 @@
+{
+  "name": "studyhelper-native-math",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild layout.mjs --bundle --minify --format=esm --platform=browser --legal-comments=inline --outfile=../../entry/src/main/ets/vendor/native-formula.js"
+  },
+  "dependencies": {
+    "mathjax-full": "3.2.2"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

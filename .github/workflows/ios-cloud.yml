@@ -1,0 +1,188 @@
+name: iOS cloud
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/ios-cloud.yml', '.arkui-x/ios/**', 'scripts/ios-ci/**', 'scripts/prepare-ios-speech-runtime.py', 'entry/src/main/**']
+  workflow_dispatch:
+    inputs:
+      xcode_diagnostics:
+        description: Run instrumented XCUITest instead of the packaged release smoke
+        type: boolean
+        default: false
+      sign_adhoc:
+        description: Build an additional signed IPA for registered devices
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: ios-cloud-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm ci --prefix tools/agent-runtime --ignore-scripts --no-audit --replace-registry-host=always --registry=https://registry.npmjs.org
+      - run: node --test --test-reporter=spec scripts/test-ios-*.mjs scripts/test-local-speech.mjs scripts/test-app-actions.mjs scripts/test-schedule-navigation.mjs scripts/test-course-knowledge*.mjs scripts/test-ai-*.mjs scripts/test-speech*.mjs scripts/test-voice-chat.mjs scripts/test-homework*.mjs scripts/test-wrong*.mjs scripts/test-chaoxing-legacy-loading.mjs
+  native:
+    permissions:
+      contents: read
+      actions: read
+    env:
+      RETEST: "${{ github.event_name == 'push' && startsWith(github.event.head_commit.message, 'retest(ios): ') }}"
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Reuse verified simulator and device products
+        id: reuse
+        if: env.RETEST == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run=$(git log -1 --format=%s | awk '{print $2}')
+          [[ "$run" =~ ^[0-9]+$ ]]
+          sha=$(gh run view "$run" --json headSha -q .headSha)
+          git diff --exit-code "$sha" HEAD -- .arkui-x/ios entry AppScope scripts/ios-ci/entry.zip scripts/ios-ci/sdk.py scripts/ios-ci/build.sh
+          mkdir -p report "$RUNNER_TEMP/iphonesimulator/products"
+          number=$(gh run view "$run" --json number -q .number)
+          gh run download "$run" -n "StudyHelper-iOS-$number" -D packages
+          python3 scripts/ios-ci/snapshot.py
+          python3 scripts/ios-ci/verify.py packages/StudyHelper-unsigned.ipa packages/StudyHelper-simulator.app.zip
+          ditto -x -k packages/StudyHelper-simulator.app.zip "$RUNNER_TEMP/iphonesimulator/products"
+          echo "Reused products from run $run at $sha" > report/source.txt
+      - uses: actions/cache@v5
+        if: env.RETEST != 'true'
+        with:
+          path: |
+            .local/arkui-ios.zip
+            .local/sherpa-downloads
+          key: ios-sdk-26.0.0.28-sherpa-1.12.17-v1
+      - name: Prepare verified iOS dependencies
+        id: setup
+        if: env.RETEST != 'true'
+        run: |
+          xcodebuild -version
+          python3 scripts/ios-ci/snapshot.py
+          python3 scripts/ios-ci/sdk.py .local/arkui-ios.zip
+          python3 scripts/prepare-ios-speech-runtime.py
+          python3 scripts/ios-ci/prepare-native.py
+          python3 scripts/check-ios-readiness.py
+      - name: Build unsigned device IPA
+        if: env.RETEST != 'true'
+        run: bash scripts/ios-ci/build.sh iphoneos
+      - name: Build Simulator app
+        id: simulator
+        if: always() && !cancelled() && steps.setup.outcome == 'success'
+        run: bash scripts/ios-ci/build.sh iphonesimulator
+      - uses: actions/upload-artifact@v6
+        if: always() && !cancelled()
+        with:
+          name: StudyHelper-iOS-${{ github.run_number }}
+          path: packages/
+          retention-days: 7
+      - name: iPhone launch and navigation
+        if: always() && !cancelled() && (steps.simulator.outcome == 'success' || steps.reuse.outcome == 'success')
+        timeout-minutes: 17
+        env:
+          RUN_XCODE_DIAGNOSTICS: ${{ inputs.xcode_diagnostics }}
+        run: |
+          set -o pipefail
+          bash -x scripts/ios-ci/simulator.sh 2>&1 | tee report/simulator.log
+      - name: Collect diagnostics
+        timeout-minutes: 2
+        if: always() && !cancelled()
+        run: |
+          mkdir -p report
+          xcrun simctl list devices available > report/devices.txt
+          xcrun simctl io booted screenshot report/final.png || true
+          xcrun simctl spawn booted log show --last 4m --style compact --predicate 'process == "app"' > report/app.log || true
+          find ~/Library/Logs/DiagnosticReports -name 'app-*.ips' -exec cp {} report/ \; || true
+      - uses: actions/upload-artifact@v6
+        if: always() && !cancelled()
+        with:
+          name: iOS-report-${{ github.run_number }}
+          path: report/
+          retention-days: 7
+
+  diagnostics:
+    if: github.event_name == 'push' || !inputs.xcode_diagnostics
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      RUN_XCODE_DIAGNOSTICS: 'true'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@v5
+        with:
+          path: |
+            .local/arkui-ios.zip
+            .local/sherpa-downloads
+          key: ios-sdk-26.0.0.28-sherpa-1.12.17-v1
+      - name: Run XCUITest with Main Thread Checker
+        run: |
+          set -eo pipefail
+          mkdir -p report
+          bash scripts/ios-ci/simulator.sh start
+          python3 scripts/ios-ci/snapshot.py
+          python3 scripts/ios-ci/sdk.py .local/arkui-ios.zip
+          python3 scripts/prepare-ios-speech-runtime.py
+          python3 scripts/ios-ci/prepare-native.py
+          bash scripts/ios-ci/simulator.sh 2>&1 | tee report/simulator.log
+      - uses: actions/upload-artifact@v6
+        if: always() && !cancelled()
+        with:
+          name: iOS-diagnostics-${{ github.run_number }}
+          path: report/
+          retention-days: 7
+
+  adhoc:
+    if: always() && !cancelled() && github.event_name == 'workflow_dispatch' && inputs.sign_adhoc && needs.regression.result == 'success' && needs.native.result == 'success' && (inputs.xcode_diagnostics || needs.diagnostics.result == 'success')
+    needs: [regression, native, diagnostics]
+    runs-on: macos-15
+    timeout-minutes: 25
+    environment: ios-adhoc
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@v5
+        with:
+          path: |
+            .local/arkui-ios.zip
+            .local/sherpa-downloads
+          key: ios-sdk-26.0.0.28-sherpa-1.12.17-v1
+      - run: |
+          python3 scripts/ios-ci/snapshot.py
+          python3 scripts/ios-ci/sdk.py .local/arkui-ios.zip
+          python3 scripts/prepare-ios-speech-runtime.py
+          python3 scripts/ios-ci/prepare-native.py
+      - name: Import Ad Hoc credentials
+        env:
+          IOS_P12_BASE64: ${{ secrets.IOS_P12_BASE64 }}
+          IOS_P12_PASSWORD: ${{ secrets.IOS_P12_PASSWORD }}
+          IOS_APP_PROFILE_BASE64: ${{ secrets.IOS_APP_PROFILE_BASE64 }}
+          IOS_WIDGET_PROFILE_BASE64: ${{ secrets.IOS_WIDGET_PROFILE_BASE64 }}
+        run: python3 scripts/ios-ci/adhoc.py
+      - run: bash scripts/ios-ci/build.sh iphoneos adhoc
+      - uses: actions/upload-artifact@v6
+        with:
+          name: StudyHelper-AdHoc-${{ github.run_number }}
+          path: packages/StudyHelper-AdHoc.ipa
+          if-no-files-found: error
+          retention-days: 3
+      - if: always()
+        run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true

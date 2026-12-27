@@ -1,0 +1,17 @@
+{
+  "forms": [
+    {
+      "name": "weekly_schedule",
+      "displayName": "本周课表",
+      "description": "查看课间学伴的本周课程，轻触打开完整课表",
+      "src": "./ets/widget/ScheduleWidgetCard.ets",
+      "uiSyntax": "arkts",
+      "isDefault": true,
+      "isDynamic": true,
+      "updateEnabled": true,
+      "updateDuration": 1,
+      "supportDimensions": ["6*4", "4*4"],
+      "defaultDimension": "6*4"
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="schedule_widget_refresh_label">刷新课表</string>
+    <string name="schedule_widget_title">本周课表</string>
+    <string name="schedule_widget_placeholder">打开课间学伴，导入你的课表</string>
+</resources>

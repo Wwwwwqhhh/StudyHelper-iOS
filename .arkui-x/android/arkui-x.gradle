@@ -1,0 +1,201 @@
+// Android Studio must prepare the shared ArkTS code before packaging Android.
+// DevEco Clean removes these generated assets; Gradle alone would build an empty shell.
+def arkuiXSourceRoot = rootProject.projectDir.parentFile.parentFile
+def arkuiXLocalProperties = new Properties()
+def arkuiXPropertiesFile = new File(arkuiXSourceRoot, 'local.properties')
+if (arkuiXPropertiesFile.isFile()) {
+    arkuiXPropertiesFile.withInputStream { arkuiXLocalProperties.load(it) }
+}
+
+def arkuiXWindows = System.getProperty('os.name').toLowerCase().contains('windows')
+def arkuiXAcePath = providers.gradleProperty('arkuiXAcePath').orElse(
+    arkuiXWindows
+        ? "${System.getenv('LOCALAPPDATA')}/ArkUI-X/Sdk/26.0.0/arkui-x/toolchains/bin/ace.cmd"
+        : 'ace'
+)
+def arkuiXSdkHome = System.getenv('DEVECO_SDK_HOME') ?:
+    arkuiXLocalProperties.getProperty('hwsdk.dir')
+def arkuiXNodePath = providers.gradleProperty('arkuiXNodePath').orElse(
+    arkuiXLocalProperties.getProperty('nodejs.dir')
+        ? new File(arkuiXLocalProperties.getProperty('nodejs.dir'), arkuiXWindows ? 'node.exe' : 'node').path
+        : 'node'
+)
+def arkuiXPlatforms = ['armeabi-v7a': 'arm', 'arm64-v8a': 'arm64', 'x86_64': 'x86_64']
+def packagedAbis = android.defaultConfig.ndk.abiFilters.toList() ?: arkuiXPlatforms.keySet().toList()
+def deviceAbis = providers.gradleProperty('android.injected.build.abi').orNull
+def requestedAbis = providers.gradleProperty('arkuiXTargetAbis').orNull
+if (requestedAbis) {
+    packagedAbis = requestedAbis.split(',').collect { it.trim() }
+    if (!packagedAbis || packagedAbis.any { !arkuiXPlatforms.containsKey(it) }) {
+        throw new GradleException("Unsupported Android ABIs: ${requestedAbis}")
+    }
+    android.defaultConfig.ndk.abiFilters.clear()
+    android.defaultConfig.ndk.abiFilters.addAll(packagedAbis)
+} else if (deviceAbis) {
+    // Android Studio Run supplies the target device's ABIs. Use the same
+    // selection for Gradle packaging, ACE native libraries and verification.
+    def selectedAbi = deviceAbis.split(',').collect { it.trim() }.find { arkuiXPlatforms.containsKey(it) }
+    if (!selectedAbi) {
+        throw new GradleException("Device ABIs ${deviceAbis} are not supported by this build: ${arkuiXPlatforms.keySet().join(', ')}.")
+    }
+    packagedAbis = [selectedAbi]
+    android.defaultConfig.ndk.abiFilters.clear()
+    android.defaultConfig.ndk.abiFilters.add(selectedAbi)
+}
+def arkuiXRequiredAssets = [
+    'arkui-x/entry/module.json',
+    'arkui-x/entry/ets/modules.abc',
+    'arkui-x/entry/resources.index',
+    'arkui-x/systemres/resources.index'
+]
+def arkuiXRequiredLibraries = [
+    'libarkui_android.so',
+    'libnet_http.so',
+    'libdata_preferences.so',
+    'libfile_fs.so',
+    'libfile_hash.so',
+    'libonnxruntime.so',
+    'libsherpa-onnx-jni.so',
+    'libdata_relationalstore.so',
+    'libweb_webview.so'
+]
+
+['debug', 'release'].each { buildMode ->
+    def modeName = buildMode.capitalize()
+    def prepareTask = tasks.register("prepareArkUiX${modeName}", Exec) {
+        group = 'build'
+        description = "Compile ArkTS and prepare ArkUI-X assets for ${buildMode}."
+        workingDir arkuiXSourceRoot
+
+        // ACE APK builds already prepare assets before invoking Gradle.
+        // Bundle builds never invoke Gradle, so Android Studio has no recursion.
+        onlyIf { System.getenv('ACEBUILDFLAG') != 'true' }
+        if (arkuiXSdkHome) {
+            environment 'DEVECO_SDK_HOME', arkuiXSdkHome
+        }
+        def arguments = [
+            arkuiXAcePath.get(), 'build', 'bundle', "--${buildMode}",
+            '--target-platform', packagedAbis.collect { arkuiXPlatforms[it] }.join(',')
+        ]
+        commandLine(arkuiXWindows ? ['cmd.exe', '/d', '/c'] + arguments : arguments)
+
+        // Some ACE failures return exit code 0. Require compiler success too;
+        // otherwise previously generated assets could hide a failed compilation.
+        def compilerOutput = new ByteArrayOutputStream()
+        standardOutput = compilerOutput
+        errorOutput = compilerOutput
+        ignoreExitValue = true
+        def abiFilterLine = ~/(?m)^\h*abiFilters\h+[^\r\n]+/
+        byte[] originalGradleFile
+        doFirst {
+            originalGradleFile = project.buildFile.bytes
+        }
+        doLast {
+            // ACE rewrites the ABI declaration even for a bundle build.
+            // Keep the project configuration intact after the device build.
+            def original = new String(originalGradleFile, 'UTF-8')
+            def generated = project.buildFile.getText('UTF-8')
+            if (generated != original &&
+                    generated.replace('\r\n', '\n').replaceFirst(abiFilterLine, '') ==
+                    original.replace('\r\n', '\n').replaceFirst(abiFilterLine, '')) {
+                project.buildFile.bytes = originalGradleFile
+            }
+            def outputText = compilerOutput.toString('UTF-8')
+            logger.lifecycle(outputText)
+            executionResult.get().assertNormalExitValue()
+            if (!outputText.contains('Build bundle successfully.')) {
+                throw new GradleException('ACE did not finish compiling the ArkTS bundle.')
+            }
+        }
+    }
+
+    // Reconcile every ABI with the full source imports, not ACE's partial incremental collection.
+    def nativeDependenciesTask = tasks.register("prepareArkUiXNative${modeName}", Exec) {
+        dependsOn prepareTask
+        workingDir arkuiXSourceRoot
+        def sdkRoot = new File(arkuiXAcePath.get()).absoluteFile.parentFile.parentFile.parentFile
+        def nativeArguments = [arkuiXNodePath.get(), new File(arkuiXSourceRoot, 'scripts/prepare-android-native-dependencies.mjs').path,
+            '--sdk', sdkRoot.path,
+            '--source', new File(arkuiXSourceRoot, 'entry/src/main/ets').path,
+            '--output', new File(projectDir, 'libs').path,
+            '--abis', packagedAbis.join(',')]
+        if (arkuiXSdkHome) {
+            nativeArguments += ['--kits', new File(arkuiXSdkHome, 'default/openharmony/ets/build-tools/ets-loader/kit_configs').path]
+        }
+        commandLine nativeArguments
+    }
+
+    // ACE refreshes each ABI directory while collecting its own native APIs.
+    // Restore the external inference runtime after that collection has finished.
+    def localSpeechTask = tasks.register("prepareLocalSpeech${modeName}") {
+        dependsOn nativeDependenciesTask
+        doLast {
+            def runtime = new File(arkuiXSourceRoot, '.local/sherpa-runtime/jniLibs')
+            def javaApi = new File(arkuiXSourceRoot, '.local/sherpa-downloads/sherpa-onnx-v1.12.17.jar')
+            def runtimeReady = javaApi.isFile() && javaApi.length() > 0 && packagedAbis.every { abi ->
+                ['libonnxruntime.so', 'libsherpa-onnx-jni.so'].every { library ->
+                    def file = new File(runtime, "${abi}/${library}")
+                    file.isFile() && file.length() > 0
+                }
+            }
+            if (!runtimeReady) {
+                logger.lifecycle('Preparing missing local speech runtime automatically...')
+                def preparation = providers.exec {
+                    workingDir arkuiXSourceRoot
+                    // Gradle may inherit PowerShell 7 module paths from the caller. Windows PowerShell 5
+                    // must use its own built-in modules for Get-FileHash and archive preparation.
+                    environment 'PSModulePath', "${System.getenv('SystemRoot')}/System32/WindowsPowerShell/v1.0/Modules"
+                    commandLine "${System.getenv('SystemRoot')}/System32/WindowsPowerShell/v1.0/powershell.exe", '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
+                        new File(arkuiXSourceRoot, 'scripts/prepare-local-speech-runtime.ps1').path, '-Platform', 'Android'
+                    ignoreExitValue = true
+                }
+                logger.lifecycle(preparation.standardOutput.asText.get())
+                logger.lifecycle(preparation.standardError.asText.get())
+                preparation.result.get().assertNormalExitValue()
+            }
+            project.copy { from javaApi; into new File(projectDir, 'libs') }
+            packagedAbis.each { abi ->
+                ['libonnxruntime.so', 'libsherpa-onnx-jni.so'].each { library ->
+                    def source = new File(runtime, "${abi}/${library}")
+                    if (!source.isFile()) {
+                        throw new GradleException("Missing speech runtime ${abi}/${library}; run scripts/prepare-local-speech-runtime.ps1.")
+                    }
+                    project.copy { from source; into new File(projectDir, "libs/${abi}") }
+                }
+            }
+        }
+    }
+
+    def verifyTask = tasks.register("verifyArkUiX${modeName}") {
+        group = 'verification'
+        description = 'Reject APK builds with missing ArkTS assets or native components.'
+        dependsOn localSpeechTask
+        doLast {
+            def missing = arkuiXRequiredAssets.findAll {
+                def asset = new File(projectDir, "src/main/assets/${it}")
+                !asset.isFile() || asset.length() == 0
+            }
+            packagedAbis.each { abi ->
+                arkuiXRequiredLibraries.each { library ->
+                    def nativeFile = new File(projectDir, "libs/${abi}/${library}")
+                    if (!nativeFile.isFile() || nativeFile.length() == 0) {
+                        missing.add("libs/${abi}/${library}")
+                    }
+                }
+            }
+            if (!missing.isEmpty()) {
+                throw new GradleException(
+                    "ArkUI-X build is incomplete; refusing to package a blank app. " +
+                    "Missing: ${missing.join(', ')}. Run scripts/build-android-debug.ps1 " +
+                    "from the StudyHelper root and check the ACE output."
+                )
+            }
+        }
+    }
+
+    tasks.configureEach {
+        if (name == "pre${modeName}Build") {
+            dependsOn verifyTask
+        }
+    }
+}

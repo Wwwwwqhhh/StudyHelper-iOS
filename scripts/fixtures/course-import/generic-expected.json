@@ -1,0 +1,392 @@
+{
+  "generic-table.html": [
+    {
+      "title": "计算机网络",
+      "teacher": "黄彬彬",
+      "location": "下沙 第3教研楼415",
+      "weekday": "3",
+      "sections": "6-7",
+      "weeks": "1-5周,8-17周"
+    },
+    {
+      "title": "数据库系统",
+      "teacher": "陈静",
+      "location": "下沙 第2教研楼208",
+      "weekday": "1",
+      "sections": "1-2",
+      "weeks": "1-17周(单)"
+    },
+    {
+      "title": "软件工程",
+      "teacher": "李明",
+      "location": "下沙 第6教研楼302",
+      "weekday": "5",
+      "sections": "3-4",
+      "weeks": "2-16周(双)"
+    },
+    {
+      "title": "工程实践",
+      "teacher": "周宁",
+      "location": "下沙 实验中心105",
+      "weekday": "7",
+      "sections": "8,10-11",
+      "weeks": "1-5周,7-10周"
+    }
+  ],
+  "generic-merged.html": [
+    {
+      "title": "计算机网络",
+      "teacher": "黄彬彬",
+      "location": "下沙 第3教研楼415",
+      "weekday": "3",
+      "sections": "6-7",
+      "weeks": "1-5周,8-17周"
+    },
+    {
+      "title": "数据库系统",
+      "teacher": "陈静",
+      "location": "下沙 第2教研楼208",
+      "weekday": "1",
+      "sections": "1-2",
+      "weeks": "1-17周(单)"
+    },
+    {
+      "title": "软件工程",
+      "teacher": "李明",
+      "location": "下沙 第6教研楼302",
+      "weekday": "5",
+      "sections": "3-4",
+      "weeks": "2-16周(双)"
+    },
+    {
+      "title": "工程实践",
+      "teacher": "周宁",
+      "location": "下沙 实验中心105",
+      "weekday": "7",
+      "sections": "8,10-11",
+      "weeks": "1-5周,7-10周"
+    }
+  ],
+  "generic-list.html": [
+    {
+      "title": "计算机网络",
+      "teacher": "黄彬彬",
+      "location": "下沙 第3教研楼415",
+      "weekday": "3",
+      "sections": "6-7",
+      "weeks": "1-5周,8-17周"
+    },
+    {
+      "title": "数据库系统",
+      "teacher": "陈静",
+      "location": "下沙 第2教研楼208",
+      "weekday": "1",
+      "sections": "1-2",
+      "weeks": "1-17周(单)"
+    },
+    {
+      "title": "软件工程",
+      "teacher": "李明",
+      "location": "下沙 第6教研楼302",
+      "weekday": "5",
+      "sections": "3-4",
+      "weeks": "2-16周(双)"
+    },
+    {
+      "title": "工程实践",
+      "teacher": "周宁",
+      "location": "下沙 实验中心105",
+      "weekday": "7",
+      "sections": "8,10-11",
+      "weeks": "1-5周,7-10周"
+    }
+  ],
+  "generic-grid.html": [
+    {
+      "title": "计算机网络",
+      "teacher": "黄彬彬",
+      "location": "下沙 第3教研楼415",
+      "weekday": "3",
+      "sections": "6-7",
+      "weeks": "1-5周,8-17周"
+    },
+    {
+      "title": "数据库系统",
+      "teacher": "陈静",
+      "location": "下沙 第2教研楼208",
+      "weekday": "1",
+      "sections": "1-2",
+      "weeks": "1-17周(单)"
+    },
+    {
+      "title": "软件工程",
+      "teacher": "李明",
+      "location": "下沙 第6教研楼302",
+      "weekday": "5",
+      "sections": "3-4",
+      "weeks": "2-16周(双)"
+    },
+    {
+      "title": "工程实践",
+      "teacher": "周宁",
+      "location": "下沙 实验中心105",
+      "weekday": "7",
+      "sections": "8,10-11",
+      "weeks": "1-5周,7-10周"
+    }
+  ],
+  "generic-multicourse.html": [
+    {
+      "title": "计算机网络",
+      "teacher": "黄彬彬",
+      "location": "下沙 第3教研楼415",
+      "weekday": "3",
+      "sections": "6-7",
+      "weeks": "1-5周,8-17周"
+    },
+    {
+      "title": "数据库系统",
+      "teacher": "陈静",
+      "location": "下沙 第2教研楼208",
+      "weekday": "1",
+      "sections": "1-2",
+      "weeks": "1-17周(单)"
+    },
+    {
+      "title": "软件工程",
+      "teacher": "李明",
+      "location": "下沙 第6教研楼302",
+      "weekday": "5",
+      "sections": "3-4",
+      "weeks": "2-16周(双)"
+    },
+    {
+      "title": "工程实践",
+      "teacher": "周宁",
+      "location": "下沙 实验中心105",
+      "weekday": "7",
+      "sections": "8,10-11",
+      "weeks": "1-5周,7-10周"
+    },
+    {
+      "title": "网络实验",
+      "teacher": "黄彬彬",
+      "location": "下沙 实验中心113",
+      "weekday": "3",
+      "sections": "6-7",
+      "weeks": "6-7周"
+    }
+  ],
+  "generic-legend.html": [
+    {
+      "title": "计算机网络",
+      "teacher": "黄彬彬",
+      "location": "下沙 第3教研楼415",
+      "weekday": "3",
+      "sections": "6-7",
+      "weeks": "1-5周,8-17周"
+    },
+    {
+      "title": "数据库系统",
+      "teacher": "陈静",
+      "location": "下沙 第2教研楼208",
+      "weekday": "1",
+      "sections": "1-2",
+      "weeks": "1-17周(单)"
+    },
+    {
+      "title": "软件工程",
+      "teacher": "李明",
+      "location": "下沙 第6教研楼302",
+      "weekday": "5",
+      "sections": "3-4",
+      "weeks": "2-16周(双)"
+    },
+    {
+      "title": "工程实践",
+      "teacher": "周宁",
+      "location": "下沙 实验中心105",
+      "weekday": "7",
+      "sections": "8,10-11",
+      "weeks": "1-5周,7-10周"
+    },
+    {
+      "title": "计算机组成原理",
+      "teacher": "王晨",
+      "location": "下沙 第1教研楼201",
+      "weekday": "2",
+      "sections": "4-5",
+      "weeks": "1-5周,7-10周"
+    }
+  ],
+  "generic-holdout-vertical.html": [
+    {
+      "title": "计算机网络",
+      "teacher": "黄彬彬",
+      "location": "下沙 第3教研楼415",
+      "weekday": "3",
+      "sections": "6-7",
+      "weeks": "1-5周,8-17周"
+    },
+    {
+      "title": "数据库系统",
+      "teacher": "陈静",
+      "location": "下沙 第2教研楼208",
+      "weekday": "1",
+      "sections": "1-2",
+      "weeks": "1-17周(单)"
+    },
+    {
+      "title": "软件工程",
+      "teacher": "李明",
+      "location": "下沙 第6教研楼302",
+      "weekday": "5",
+      "sections": "3-4",
+      "weeks": "2-16周(双)"
+    },
+    {
+      "title": "工程实践",
+      "teacher": "周宁",
+      "location": "下沙 实验中心105",
+      "weekday": "7",
+      "sections": "8,10-11",
+      "weeks": "1-5周,7-10周"
+    }
+  ],
+  "generic-holdout-aria.html": [
+    {
+      "title": "计算机网络",
+      "teacher": "黄彬彬",
+      "location": "下沙 第3教研楼415",
+      "weekday": "3",
+      "sections": "6-7",
+      "weeks": "1-5周,8-17周"
+    },
+    {
+      "title": "数据库系统",
+      "teacher": "陈静",
+      "location": "下沙 第2教研楼208",
+      "weekday": "1",
+      "sections": "1-2",
+      "weeks": "1-17周(单)"
+    },
+    {
+      "title": "软件工程",
+      "teacher": "李明",
+      "location": "下沙 第6教研楼302",
+      "weekday": "5",
+      "sections": "3-4",
+      "weeks": "2-16周(双)"
+    },
+    {
+      "title": "工程实践",
+      "teacher": "周宁",
+      "location": "下沙 实验中心105",
+      "weekday": "7",
+      "sections": "8,10-11",
+      "weeks": "1-5周,7-10周"
+    }
+  ],
+  "generic-detail-table.html": [
+    {
+      "title": "计算机网络",
+      "teacher": "黄彬彬",
+      "location": "下沙 第3教研楼415",
+      "weekday": "3",
+      "sections": "6-7",
+      "weeks": "1-5周,8-17周"
+    },
+    {
+      "title": "数据库系统",
+      "teacher": "陈静",
+      "location": "下沙 第2教研楼208",
+      "weekday": "1",
+      "sections": "1-2",
+      "weeks": "1-17周(单)"
+    },
+    {
+      "title": "软件工程",
+      "teacher": "李明",
+      "location": "下沙 第6教研楼302",
+      "weekday": "5",
+      "sections": "3-4",
+      "weeks": "2-16周(双)"
+    },
+    {
+      "title": "工程实践",
+      "teacher": "周宁",
+      "location": "下沙 实验中心105",
+      "weekday": "7",
+      "sections": "8,10-11",
+      "weeks": "1-5周,7-10周"
+    }
+  ],
+  "generic-nested-table.html": [
+    {
+      "title": "计算机网络",
+      "teacher": "黄彬彬",
+      "location": "下沙 第3教研楼415",
+      "weekday": "3",
+      "sections": "6-7",
+      "weeks": "1-5周,8-17周"
+    },
+    {
+      "title": "数据库系统",
+      "teacher": "陈静",
+      "location": "下沙 第2教研楼208",
+      "weekday": "1",
+      "sections": "1-2",
+      "weeks": "1-17周(单)"
+    },
+    {
+      "title": "软件工程",
+      "teacher": "李明",
+      "location": "下沙 第6教研楼302",
+      "weekday": "5",
+      "sections": "3-4",
+      "weeks": "2-16周(双)"
+    },
+    {
+      "title": "工程实践",
+      "teacher": "周宁",
+      "location": "下沙 实验中心105",
+      "weekday": "7",
+      "sections": "8,10-11",
+      "weeks": "1-5周,7-10周"
+    }
+  ],
+  "generic-portal-table.html": [
+    {
+      "title": "计算机网络",
+      "teacher": "黄彬彬",
+      "location": "下沙 第3教研楼415",
+      "weekday": "3",
+      "sections": "6-7",
+      "weeks": "1-5周,8-17周"
+    },
+    {
+      "title": "数据库系统",
+      "teacher": "陈静",
+      "location": "下沙 第2教研楼208",
+      "weekday": "1",
+      "sections": "1-2",
+      "weeks": "1-17周(单)"
+    },
+    {
+      "title": "软件工程",
+      "teacher": "李明",
+      "location": "下沙 第6教研楼302",
+      "weekday": "5",
+      "sections": "3-4",
+      "weeks": "2-16周(双)"
+    },
+    {
+      "title": "工程实践",
+      "teacher": "周宁",
+      "location": "下沙 实验中心105",
+      "weekday": "7",
+      "sections": "8,10-11",
+      "weeks": "1-5周,7-10周"
+    }
+  ]
+}

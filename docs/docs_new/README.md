@@ -1,0 +1,33 @@
+# 近期文档（2026-11-19起）
+
+[返回总索引](../README.md)
+
+- [常规聊天未使用默认知识库：修复记录](2026-12-13-rag-prefetch-fix.md)
+- [课程知识库与学伴 RAG 第一版设计](superpowers/specs/2026-12-12-course-rag-design.md)
+- [课程知识库 UI 设计](superpowers/specs/2026-12-12-course-rag-ui-design.md)
+- [课程知识库与学伴 RAG 执行计划](superpowers/plans/2026-12-12-course-rag.md)
+- [课程知识库与学伴 RAG 实施与人工验收](2026-12-12-course-rag-delivery.md)
+- [课程资料导入与 PDF 验证记录](2026-12-12-knowledge-import-verification.md)
+- [android-keyboard-avoidance-2026-11-24.md](android-keyboard-avoidance-2026-11-24.md)
+- [speech-paraformer-2026-11-19.md](speech-paraformer-2026-11-19.md)
+- [superpowers/plans/2026-11-27-wrong-question-delete.md](superpowers/plans/2026-11-27-wrong-question-delete.md)
+- [superpowers/plans/2026-11-27-wrong-question-notebook.md](superpowers/plans/2026-11-27-wrong-question-notebook.md)
+- [superpowers/plans/2026-11-27-wrong-question-review-pages.md](superpowers/plans/2026-11-27-wrong-question-review-pages.md)
+- [superpowers/specs/2026-11-27-wrong-question-delete-design.md](superpowers/specs/2026-11-27-wrong-question-delete-design.md)
+- [superpowers/specs/2026-11-27-wrong-question-notebook-design.md](superpowers/specs/2026-11-27-wrong-question-notebook-design.md)
+- [superpowers/specs/2026-11-27-wrong-question-review-pages-design.md](superpowers/specs/2026-11-27-wrong-question-review-pages-design.md)
+- [wrong-question-delete-2026-11-27.md](wrong-question-delete-2026-11-27.md)
+- [wrong-question-notebook-api.md](wrong-question-notebook-api.md)
+- [wrong-question-notebook-ui-2026-11-27.md](wrong-question-notebook-ui-2026-11-27.md)
+- [wrong-question-notebook-verification-2026-11-27.md](wrong-question-notebook-verification-2026-11-27.md)
+- [wrong-question-review-pages-2026-11-27.md](wrong-question-review-pages-2026-11-27.md)
+
+- [文档整理与复原方案保存](documentation-organization-2026-12-01.md)
+
+- [2026-12-01-wrong-question-reapply.md](2026-12-01-wrong-question-reapply.md)
+- [wrong-question-answers-2026-11-30.md](wrong-question-answers-2026-11-30.md)
+- [wrong-question-update-2026-11-30.md](wrong-question-update-2026-11-30.md)
+- [superpowers/plans/2026-11-30-wrong-question-answers.md](superpowers/plans/2026-11-30-wrong-question-answers.md)
+- [superpowers/plans/2026-11-30-wrong-question-remaining.md](superpowers/plans/2026-11-30-wrong-question-remaining.md)
+- [superpowers/specs/2026-11-30-wrong-question-import-review-design.md](superpowers/specs/2026-11-30-wrong-question-import-review-design.md)
+- [superpowers/plans/2026-12-01-wrong-question-reapply.md](superpowers/plans/2026-12-01-wrong-question-reapply.md)

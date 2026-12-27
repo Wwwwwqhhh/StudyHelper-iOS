@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <uses-feature android:name="android.hardware.microphone" android:required="false"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <application
+            android:name=".MyApplication"
+            android:allowBackup="false"
+            android:usesCleartextTraffic="true"
+            android:icon="@mipmap/studyhelper_launcher"
+            android:label="@string/app_name"
+            android:supportsRtl="true"
+            android:theme="@android:style/Theme.Light.NoTitleBar">
+        <provider android:name=".WrongQuestionImageProvider" android:authorities="${applicationId}.wrongimages"
+                  android:exported="false" android:grantUriPermissions="true"/>
+        <receiver android:name=".HomeworkReminderReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+            </intent-filter>
+        </receiver>
+        <receiver android:name=".ScheduleWidgetProvider"
+                  android:label="@string/schedule_widget_title"
+                  android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/schedule_widget_info"/>
+        </receiver>
+        <service android:name=".ScheduleWidgetRows"
+                 android:permission="android.permission.BIND_REMOTEVIEWS"
+                 android:exported="false" />
+        <activity android:exported="true" android:name=".EntryEntryAbilityActivity"
+                  android:windowSoftInputMode="adjustNothing|stateHidden"
+                  android:configChanges="orientation|keyboard|layoutDirection|screenSize|uiMode|smallestScreenSize|density"
+        >
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+    </application>
+
+</manifest>

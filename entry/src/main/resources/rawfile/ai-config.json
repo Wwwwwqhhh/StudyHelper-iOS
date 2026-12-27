@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "activeProfile": "custom",
+  "connectTimeoutMs": 10000,
+  "readTimeoutMs": 60000,
+  "profiles": [
+    {
+      "id": "custom",
+      "displayName": "自定义模型",
+      "provider": "",
+      "protocol": "",
+      "baseUrl": "",
+      "model": "",
+      "credentialId": "",
+      "supportsAudioInput": false,
+      "supportsToolCalling": false
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/schedule_widget_background"
+    android:orientation="vertical">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:paddingStart="12dp"
+        android:paddingEnd="9dp">
+        <TextView
+            android:id="@+id/schedule_widget_heading"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/schedule_widget_title"
+            android:textColor="#244B40"
+            android:textStyle="bold"
+            android:textSize="16sp" />
+        <FrameLayout
+            android:layout_width="36dp"
+            android:layout_height="40dp">
+            <ImageView
+                android:id="@+id/schedule_widget_refresh"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@string/schedule_widget_refresh_label"
+                android:scaleType="center"
+                android:src="@drawable/schedule_widget_refresh_rotation" />
+            <ProgressBar
+                android:id="@+id/schedule_widget_refresh_animation"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_gravity="center"
+                android:indeterminate="true"
+                android:indeterminateDrawable="@drawable/schedule_widget_refresh_rotation"
+                android:visibility="invisible" />
+        </FrameLayout>
+        <TextView
+            android:id="@+id/schedule_widget_week_button"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:gravity="center"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:textColor="#244B40"
+            android:textSize="12sp" />
+    </LinearLayout>
+    <ListView
+        android:id="@+id/schedule_widget_rows"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:divider="@null"
+        android:scrollbars="vertical" />
+    <TextView
+        android:id="@+id/schedule_widget_placeholder"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:padding="12dp"
+        android:text="@string/schedule_widget_placeholder"
+        android:textColor="#244B40"
+        android:textSize="14sp" />
+</LinearLayout>

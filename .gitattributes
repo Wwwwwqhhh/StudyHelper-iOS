@@ -1,0 +1,3 @@
+entry/src/main/ets/agent/generated/* text eol=lf
+entry/src/main/resources/rawfile/agent-runtime-licenses.txt text eol=lf
+scripts/*.sh text eol=lf

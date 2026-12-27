@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- The two paths match the shared AppHeader mark. -->
+    <group android:scaleX="2" android:scaleY="2" android:translateX="14" android:translateY="14">
+        <path android:fillColor="#E5EFAD" android:pathData="M12,13h8v17l-4,-3 -4,3V13Z" />
+        <path android:strokeColor="#FFFDF8" android:strokeWidth="2"
+            android:strokeLineCap="round" android:pathData="M23,13h5v14h-5" />
+    </group>
+</vector>

@@ -1,0 +1,72 @@
+appId: com.hdukk.studyhelper
+---
+- launchApp:
+    stopApp: false
+- waitForAnimationToEnd
+- takeScreenshot: home
+- pressKey: Home
+- repeat:
+    times: 5
+    commands:
+      - waitForAnimationToEnd
+- openLink: "studyhelper://schedule"
+- repeat:
+    times: 5
+    commands:
+      - waitForAnimationToEnd
+# The first URL can display SpringBoard's Open dialog late on a busy runner.
+- tapOn:
+    text: "Open|打开"
+    optional: true
+- waitForAnimationToEnd
+# On the fresh simulator, this point is empty on the destination screen.
+- tapOn:
+    point: "68%,53%"
+- repeat:
+    times: 9
+    commands:
+      - waitForAnimationToEnd
+# Retry OS delivery only if SpringBoard is still showing the app grid.
+- runFlow:
+    when:
+      visible: "Fitness|Utilities|健身|工具"
+    commands:
+      - openLink: "studyhelper://schedule"
+      - repeat:
+          times: 6
+          commands:
+            - waitForAnimationToEnd
+      - tapOn:
+          text: "Open|打开"
+          optional: true
+      - repeat:
+          times: 8
+          commands:
+            - waitForAnimationToEnd
+- takeScreenshot: schedule
+- stopApp
+- openLink: "studyhelper://schedule/next"
+- repeat:
+    times: 5
+    commands:
+      - waitForAnimationToEnd
+# The first URL can display SpringBoard's Open dialog late on a busy runner.
+- tapOn:
+    text: "Open|打开"
+    optional: true
+- waitForAnimationToEnd
+# On the fresh simulator, this point is empty on the destination screen.
+- tapOn:
+    point: "68%,53%"
+- repeat:
+    times: 10
+    commands:
+      - waitForAnimationToEnd
+- takeScreenshot: next-cold
+- stopApp
+- launchApp
+- repeat:
+    times: 12
+    commands:
+      - waitForAnimationToEnd
+- takeScreenshot: restart

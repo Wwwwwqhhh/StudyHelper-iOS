@@ -1,0 +1,15 @@
+StudyHelper local speech recognition
+
+sherpa-onnx v1.12.17
+Copyright sherpa-onnx contributors, including Xiaomi Corporation.
+https://github.com/k2-fsa/sherpa-onnx
+Apache License 2.0, reproduced in sherpa-onnx-LICENSE.txt.
+
+ONNX Runtime
+Copyright (c) Microsoft Corporation. All rights reserved.
+https://github.com/microsoft/onnxruntime
+MIT License, reproduced in onnxruntime-LICENSE.txt.
+
+The streaming Paraformer model is downloaded separately from its publisher.
+No model weights are included in this application package.
+https://huggingface.co/csukuangfj/sherpa-onnx-streaming-paraformer-bilingual-zh-en
