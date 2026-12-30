@@ -138,12 +138,12 @@ struct ScheduleEntry: TimelineEntry {
 
     var rows: Int { max(8, blocks.map(\.last).max() ?? 8) }
     var pageCount: Int {
-        if #available(iOSApplicationExtension 17.0, *) { return (rows + 9) / 10 }
+        if #available(iOSApplicationExtension 17.0, *) { return (rows + 7) / 8 }
         return 1
     }
     var page: Int { min(max(requestedPage, 0), pageCount - 1) }
-    var firstRow: Int { page * 10 + 1 }
-    var lastRow: Int { pageCount == 1 ? rows : min(rows, firstRow + 9) }
+    var firstRow: Int { page * 8 + 1 }
+    var lastRow: Int { pageCount == 1 ? rows : min(rows, firstRow + 7) }
     var expired: Bool {
         guard let first = snapshot?.firstWeek, let last = snapshot?.lastWeek else { return false }
         return week < first || week > last
@@ -213,6 +213,9 @@ struct ScheduleWidgetView: View {
     @Environment(\.widgetFamily) private var family
     let entry: ScheduleEntry
     private let names = ["一", "二", "三", "四", "五", "六", "日"]
+    private let gridLine = Color(courseHex: "#829B8B")
+    private let gridBorder = Color(courseHex: "#607D6A")
+    private let axisInk = Color(courseHex: "#244738")
     var body: some View {
         if #available(iOS 17.0, *) {
             content.containerBackground(for: .widget) { Color(courseHex: "#F6F5EF") }
@@ -288,16 +291,17 @@ struct ScheduleWidgetView: View {
                 ForEach(Array(blocks.prefix(count).enumerated()), id: \.offset) { _, block in
                     HStack(alignment: .top, spacing: 6) {
                         VStack(alignment: .leading, spacing: 1) {
-                            Text("\(block.first)—\(block.last)节").font(.system(size: 10)).lineLimit(1)
-                            Text("\(entry.startTime(block.first))—\(entry.endTime(block.last))").font(.system(size: 8)).lineLimit(1)
+                            Text("\(block.first)—\(block.last)节").font(.system(size: 11, weight: .semibold)).lineLimit(1)
+                            Text(clockRange(block)).font(.system(size: 10, weight: .medium, design: .monospaced)).lineLimit(1)
                         }
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(block.courseTitles).font(.system(size: 13)).lineLimit(1)
+                            Text(block.courseTitles).font(.system(size: 13, weight: .semibold)).lineLimit(1)
                             Text([block.room, block.more > 0 ? "共\(block.more + 1)门课程" : ""].filter { !$0.isEmpty }.joined(separator: " · "))
                                 .font(.system(size: 10)).lineLimit(1)
                         }.frame(maxWidth: .infinity, alignment: .leading)
                     }.padding(5).frame(maxWidth: .infinity, alignment: .leading)
                         .background(Color(courseHex: block.fill)).foregroundColor(Color(courseHex: block.ink)).cornerRadius(6)
+                        .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color(courseHex: block.ink).opacity(0.28), lineWidth: 0.75))
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel("\(entry.dayLabel(entry.day))，\(entry.startTime(block.first))至\(entry.endTime(block.last))，\(block.courseDetails)")
                 }
@@ -306,36 +310,69 @@ struct ScheduleWidgetView: View {
             }
         }
     }
+    private func clockRange(_ block: CourseBlock) -> String {
+        let start = entry.startTime(block.first)
+        let end = entry.endTime(block.last)
+        if start.isEmpty && end.isEmpty { return "时间未设置" }
+        return [start, end].filter { !$0.isEmpty }.joined(separator: "–")
+    }
     private var weekly: some View {
         GeometryReader { geometry in
             let rows = entry.lastRow - entry.firstRow + 1
-            let height = max(1, (geometry.size.height - 34) / CGFloat(rows))
-            HStack(alignment: .top, spacing: 2) {
+            let headerHeight: CGFloat = 36
+            let height = max(1, (geometry.size.height - headerHeight) / CGFloat(rows))
+            HStack(alignment: .top, spacing: 0) {
                 VStack(spacing: 0) {
-                    Text("节次").font(.system(size: 9)).frame(height: 34)
+                    VStack(spacing: 2) {
+                        Text("节次").font(.system(size: 11, weight: .bold))
+                        Text("开始 / 结束").font(.system(size: 8.5, weight: .medium))
+                    }.frame(maxWidth: .infinity).frame(height: headerHeight)
+                        .overlay(alignment: .bottom) { gridLine.frame(height: 1) }
                     ForEach(entry.firstRow...entry.lastRow, id: \.self) { section in
-                        Text("\(section)\n\(entry.startTime(section))\n\(entry.endTime(section))")
-                            .font(.system(size: min(9, height / 3.6))).lineLimit(3)
-                            .multilineTextAlignment(.center).minimumScaleFactor(0.6)
-                            .frame(height: height).clipped()
+                        HStack(spacing: 3) {
+                            Text("\(section)").font(.system(size: 12, weight: .bold, design: .rounded))
+                                .frame(width: 15)
+                            VStack(alignment: .trailing, spacing: 1) {
+                                Text(entry.startTime(section).isEmpty ? "—" : entry.startTime(section))
+                                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                                Text(entry.endTime(section).isEmpty ? "—" : entry.endTime(section))
+                                    .font(.system(size: 10, weight: .medium, design: .monospaced))
+                            }.lineLimit(1)
+                        }.frame(maxWidth: .infinity).frame(height: height).clipped()
+                            .overlay(alignment: .bottom) {
+                                gridLine.frame(height: section.isMultiple(of: 2) ? 1 : 0.5)
+                            }
                             .accessibilityLabel("第\(section)节，\(entry.startTime(section))至\(entry.endTime(section))")
                     }
-                }.frame(width: 28).foregroundColor(.secondary)
+                }.frame(width: 52).foregroundColor(axisInk)
+                    .background(Color(courseHex: "#E3ECE3"))
                 ForEach(0..<7) { day in
-                    VStack(spacing: 2) {
+                    VStack(spacing: 0) {
                         VStack(spacing: 1) {
-                            Text(names[day]).font(.caption2)
-                            Text(entry.dayLabel(day)).font(.system(size: 8))
-                        }.frame(height: 32).foregroundColor(!entry.nextWeek && day == entry.day ? Color(courseHex: "#244B40") : .secondary)
+                            Text("周\(names[day])").font(.system(size: 11, weight: .semibold))
+                            Text(entry.dayLabel(day)).font(.system(size: 9.5, weight: .medium, design: .monospaced))
+                        }.frame(maxWidth: .infinity).frame(height: headerHeight).foregroundColor(axisInk)
+                            .background(Color(courseHex: "#EAF0E8"))
+                            .overlay(alignment: .bottom) { gridLine.frame(height: 1) }
                         ZStack(alignment: .top) {
-                            Color.clear
+                            VStack(spacing: 0) {
+                                ForEach(entry.firstRow...entry.lastRow, id: \.self) { section in
+                                    Color.clear.frame(height: height)
+                                        .overlay(alignment: .bottom) {
+                                            gridLine.frame(height: section.isMultiple(of: 2) ? 1 : 0.5)
+                                        }
+                                }
+                            }
                             courseCells(day: day, height: height)
-                        }
+                        }.frame(height: CGFloat(rows) * height)
                     }.frame(maxWidth: .infinity)
                         .background(!entry.nextWeek && day == entry.day ? Color(courseHex: "#EAF0DF") : Color.clear)
-                        .cornerRadius(5)
+                        .overlay(alignment: .leading) { gridLine.frame(width: 0.75) }
                 }
             }
+            .frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading)
+            .clipShape(RoundedRectangle(cornerRadius: 7))
+            .overlay(RoundedRectangle(cornerRadius: 7).stroke(gridBorder, lineWidth: 1.25))
         }
     }
     private func courseCells(day: Int, height: CGFloat) -> some View {
@@ -343,11 +380,14 @@ struct ScheduleWidgetView: View {
         return ForEach(Array(visible.enumerated()), id: \.offset) { _, block in
             let first = max(entry.firstRow, block.first)
             let last = min(entry.lastRow, block.last)
-            Text(block.courseDetails).font(.system(size: 10)).minimumScaleFactor(0.6)
-                .padding(2).frame(maxWidth: .infinity, alignment: .topLeading)
-                .frame(height: max(1, CGFloat(last - first + 1) * height - 2))
+            Text(block.courseDetails).font(.system(size: 10.5, weight: .medium)).minimumScaleFactor(0.9)
+                .lineSpacing(1).lineLimit(max(2, Int((CGFloat(last - first + 1) * height - 8) / 13)))
+                .padding(3).frame(maxWidth: .infinity, alignment: .topLeading)
+                .frame(height: max(1, CGFloat(last - first + 1) * height - 4), alignment: .topLeading)
                 .background(Color(courseHex: block.fill)).foregroundColor(Color(courseHex: block.ink))
-                .cornerRadius(4).clipped().offset(y: CGFloat(first - entry.firstRow) * height)
+                .cornerRadius(4)
+                .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color(courseHex: block.ink).opacity(0.28), lineWidth: 0.75))
+                .padding(.horizontal, 2).clipped().offset(y: CGFloat(first - entry.firstRow) * height + 2)
                 .accessibilityLabel("星期\(names[day])，\(entry.dayLabel(day))，\(entry.startTime(block.first))至\(entry.endTime(block.last))，\(block.courseDetails)")
         }
     }
