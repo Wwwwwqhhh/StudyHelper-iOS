@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
 
 const root=new URL('../',import.meta.url);
 const read=path=>readFile(new URL(path,root),'utf8');
@@ -105,4 +106,57 @@ test('iOS weekly widget renders shared overlap details and exposes full accessib
   assert.match(widget,/let details: String\?/);assert.match(widget,/Text\(block.courseDetails\)/);
   assert.match(widget,/\.accessibilityLabel/);
   assert.match(widget,/snapshot == nil \{ return "打开学伴同步课表"/);
+});
+
+test('native stacked timetable covers every configured section and ignores the legacy page selection', async t => {
+  const compiler = spawnSync('swift', ['--version'], {encoding:'utf8', timeout:15000});
+  if (compiler.error?.code === 'ENOENT') return t.skip('Swift toolchain is unavailable on this host');
+  assert.equal(compiler.status, 0, compiler.stderr);
+  const widget = await read('.arkui-x/ios/ScheduleWidget/StudyHelperScheduleWidget.swift');
+  const selection = widget.slice(widget.indexOf('private enum WeekSelection'), widget.indexOf('@available'));
+  const model = widget.slice(widget.indexOf('private struct Period:'), widget.indexOf('struct ScheduleProvider:'));
+  const program = `import Foundation
+protocol TimelineEntry { var date: Date { get } }
+${selection}
+${model}
+let slot = Int.random(in: 1000000...2000000)
+let key = WeekSelection.key(false, slot) + ".page"
+UserDefaults.standard.set(999, forKey: key)
+defer { UserDefaults.standard.removeObject(forKey: key) }
+let date = ISO8601DateFormatter().date(from: "2026-12-31T04:00:00Z")!
+for total in [8, 12, 17, 18, 24, 30] {
+    let periods = (1...total).map { Period(section: $0, startTime: "08:00", endTime: "08:45") }
+    let snapshot = Snapshot(version: 1, startDate: "2026-12-28", term: "test", periods: periods,
+                            weeks: [], firstWeek: nil, lastWeek: nil)
+    var covered: [Int] = []
+    for segment in 1...5 {
+        let entry = ScheduleEntry(date: date, snapshot: snapshot, slot: slot, segment: segment)
+        if entry.hasSegmentRows {
+            let first = entry.firstRow(6), last = entry.lastRow(6)
+            precondition(first <= last && last - first < 6)
+            precondition(entry.firstRow(2) == first && entry.lastRow(2) == last)
+            precondition(entry.pageCount(6) == 1 && entry.page(6) == 0)
+            covered += Array(first...last)
+        }
+    }
+    precondition(covered == Array(1...total), "Sections lost or duplicated for \\(total)")
+    let all = ScheduleEntry(date: date, snapshot: snapshot, slot: slot)
+    precondition(all.rows == total && all.pageCount(6) == (total + 5) / 6)
+    precondition(all.lastRow(6) == total)
+}
+let crossing = CourseBlock(day: 0, first: 5, last: 14, title: "test", room: "", more: 0,
+                           fill: "#DEEAD6", ink: "#294B34", details: nil)
+let snapshot = Snapshot(version: 1, startDate: "2026-12-28", term: "test", periods: [],
+                        weeks: [CourseWeek(week: 1, blocks: [crossing])], firstWeek: nil, lastWeek: nil)
+for segment in 1...3 {
+    let entry = ScheduleEntry(date: date, snapshot: snapshot, slot: slot, segment: segment)
+    precondition(entry.rows == 14 && entry.hasSegmentCourses)
+}
+precondition(ScheduleEntry(date: date, snapshot: nil, slot: slot, segment: 999).segment == 5)
+precondition(ScheduleEntry(date: date, snapshot: nil, slot: slot, segment: -1).segment == 0)
+print("Stacked section coverage passed")
+`;
+  const result = spawnSync('swift', ['-'], {input:program, encoding:'utf8', timeout:90000});
+  assert.equal(result.status, 0, result.stderr || result.error?.message);
+  assert.match(result.stdout, /Stacked section coverage passed/);
 });

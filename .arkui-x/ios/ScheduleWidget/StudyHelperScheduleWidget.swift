@@ -4,6 +4,7 @@ import AppIntents
 
 
 private enum WeekSelection {
+    static func segmentKind(_ segment: Int) -> String { "StudyHelperScheduleSegment.\(segment)" }
     static func kind(_ startsNext: Bool) -> String {
         startsNext ? "StudyHelperNextWeekSchedule" : "StudyHelperSchedule"
     }
@@ -43,6 +44,11 @@ struct UpdateScheduleIntent: AppIntent {
             defaults.set((defaults.integer(forKey: key + ".refresh") + 1) % 360, forKey: key + ".refresh")
         }
         WidgetCenter.shared.reloadTimelines(ofKind: kind)
+        if slot == 0 && !startsNext {
+            for segment in 1...5 {
+                WidgetCenter.shared.reloadTimelines(ofKind: WeekSelection.segmentKind(segment))
+            }
+        }
         return .result()
     }
 }
@@ -96,9 +102,11 @@ struct ScheduleEntry: TimelineEntry {
     let slot: Int
     let syncedAt: Date?
     let refresh: Int
+    let segment: Int
     private let requestedPage: Int
     fileprivate init(date: Date, snapshot: Snapshot?, nextWeek: Bool = false, startsNext: Bool = false,
-                     slot: Int = 0, syncedAt: Date? = nil) {
+                     slot: Int = 0, syncedAt: Date? = nil, segment: Int = 0) {
+        self.segment = min(max(segment, 0), 5)
         self.slot = slot
         self.syncedAt = syncedAt
         let key = WeekSelection.key(startsNext, slot)
@@ -129,15 +137,34 @@ struct ScheduleEntry: TimelineEntry {
     var day: Int { (calendar.component(.weekday, from: date) + 5) % 7 }
     fileprivate var blocks: [CourseBlock] { snapshot?.weeks.first(where: { $0.week == week })?.blocks ?? [] }
 
-    var rows: Int { max(8, blocks.map(\.last).max() ?? 8) }
+    var rows: Int {
+        let configured = snapshot?.periods.map(\.section).filter { (1...30).contains($0) }.max() ?? 0
+        return max(8, max(configured, blocks.map(\.last).max() ?? 0))
+    }
+    var segmentStart: Int { segment == 0 ? 1 : (segment - 1) * 6 + 1 }
+    var hasSegmentRows: Bool { segmentStart <= rows }
+    var segmentHeading: String {
+        switch segment {
+        case 1: return "白天课表"
+        case 2: return "午后／傍晚课表"
+        case 3: return "晚间课表"
+        case 4, 5: return "延长时段课表"
+        default: return nextWeek ? "下周课表" : "本周课表"
+        }
+    }
     func pageCount(_ pageSize: Int) -> Int {
+        if segment > 0 { return 1 }
         if #available(iOSApplicationExtension 17.0, *) { return (rows + pageSize - 1) / pageSize }
         return 1
     }
     func page(_ pageSize: Int) -> Int { min(max(requestedPage, 0), pageCount(pageSize) - 1) }
-    func firstRow(_ pageSize: Int) -> Int { page(pageSize) * pageSize + 1 }
+    func firstRow(_ pageSize: Int) -> Int { segment > 0 ? segmentStart : page(pageSize) * pageSize + 1 }
     func lastRow(_ pageSize: Int) -> Int {
-        pageCount(pageSize) == 1 ? rows : min(rows, firstRow(pageSize) + pageSize - 1)
+        if segment > 0 { return max(segmentStart, min(rows, segmentStart + 5)) }
+        return pageCount(pageSize) == 1 ? rows : min(rows, firstRow(pageSize) + pageSize - 1)
+    }
+    var hasSegmentCourses: Bool {
+        blocks.contains { $0.last >= segmentStart && $0.first <= lastRow(6) }
     }
     var expired: Bool {
         guard let first = snapshot?.firstWeek, let last = snapshot?.lastWeek else { return false }
@@ -168,8 +195,13 @@ struct ScheduleEntry: TimelineEntry {
 struct ScheduleProvider: TimelineProvider {
     let startsNext: Bool
     let slot: Int
-    init(nextWeek: Bool = false, slot: Int = 0) { self.startsNext = nextWeek; self.slot = slot }
-    func placeholder(in context: Context) -> ScheduleEntry { ScheduleEntry(date: Date(), snapshot: nil, nextWeek: startsNext, startsNext: startsNext, slot: slot) }
+    let segment: Int
+    init(nextWeek: Bool = false, slot: Int = 0, segment: Int = 0) {
+        self.startsNext = nextWeek; self.slot = slot; self.segment = min(max(segment, 0), 5)
+    }
+    func placeholder(in context: Context) -> ScheduleEntry {
+        ScheduleEntry(date: Date(), snapshot: nil, nextWeek: startsNext, startsNext: startsNext, slot: slot, segment: segment)
+    }
     func read(_ date: Date) -> ScheduleEntry {
         let nextWeek = WeekSelection.read(startsNext, slot)
         let group = Bundle.main.object(forInfoDictionaryKey: "StudyHelperAppGroup") as? String ?? ""
@@ -178,9 +210,9 @@ struct ScheduleProvider: TimelineProvider {
               let size = attributes[.size] as? NSNumber, size.intValue <= 4 * 1024 * 1024,
               let bytes = try? Data(contentsOf: root.appendingPathComponent("schedule-widget.json")),
               let snapshot = try? JSONDecoder().decode(Snapshot.self, from: bytes), snapshot.valid
-        else { return ScheduleEntry(date: date, snapshot: nil, nextWeek: nextWeek, startsNext: startsNext, slot: slot) }
+        else { return ScheduleEntry(date: date, snapshot: nil, nextWeek: nextWeek, startsNext: startsNext, slot: slot, segment: segment) }
         return ScheduleEntry(date: date, snapshot: snapshot, nextWeek: nextWeek, startsNext: startsNext,
-                             slot: slot, syncedAt: attributes[.modificationDate] as? Date)
+                             slot: slot, syncedAt: attributes[.modificationDate] as? Date, segment: segment)
     }
     func getSnapshot(in context: Context, completion: @escaping (ScheduleEntry) -> Void) { completion(read(Date())) }
     func getTimeline(in context: Context, completion: @escaping (Timeline<ScheduleEntry>) -> Void) {
@@ -193,7 +225,7 @@ struct ScheduleProvider: TimelineProvider {
         let entries = [current] + (1...7).compactMap { offset -> ScheduleEntry? in
             guard let date = current.calendar.date(byAdding: .day, value: offset, to: current.calendar.startOfDay(for: now)) else { return nil }
             return ScheduleEntry(date: date, snapshot: current.snapshot, nextWeek: current.nextWeek, startsNext: startsNext,
-                                 slot: slot, syncedAt: current.syncedAt)
+                                 slot: slot, syncedAt: current.syncedAt, segment: segment)
         }
         return Timeline(entries: entries, policy: .after(now.addingTimeInterval(3600)))
     }
@@ -227,12 +259,13 @@ struct ScheduleWidgetView: View {
     private var content: some View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 6) {
-                Text(entry.nextWeek ? "下周课表" : "本周课表")
+                Text(entry.segmentHeading)
                     .font(.system(size: family == .systemSmall ? 12 : 16, weight: .bold))
                     .lineLimit(1).minimumScaleFactor(0.75)
                 Spacer(minLength: 0)
                 if entry.week > 0 && family != .systemSmall {
-                    Text("第 \(entry.week) 周").font(.system(size: 10)).foregroundColor(muted)
+                    Text((entry.segment > 0 ? (entry.nextWeek ? "下周 · " : "本周 · ") : "") + "第 \(entry.week) 周")
+                        .font(.system(size: 10)).foregroundColor(muted).lineLimit(1).minimumScaleFactor(0.8)
                 }
                 if #available(iOSApplicationExtension 17.0, *) {
                     Button(intent: UpdateScheduleIntent(startsNext: entry.startsNext, toggle: false, slot: entry.slot)) {
@@ -251,7 +284,18 @@ struct ScheduleWidgetView: View {
                     }.buttonStyle(.plain).accessibilityLabel(entry.nextWeek ? "返回本周" : "查看下周")
                 }
             }.foregroundColor(forest)
-            if !entry.blocks.isEmpty {
+            if entry.segment > 0 && entry.snapshot != nil && entry.week > 0 && !entry.expired && entry.hasSegmentRows {
+                HStack(spacing: 4) {
+                    Text("第 \(firstRow)–\(lastRow) 节")
+                    if !entry.startTime(firstRow).isEmpty || !entry.endTime(lastRow).isEmpty {
+                        Text([entry.startTime(firstRow), entry.endTime(lastRow)].filter { !$0.isEmpty }.joined(separator: "–"))
+                    }
+                    Spacer(minLength: 0)
+                    Text(entry.hasSegmentCourses ? "叠放后上下轻扫" : "此时段暂无课程")
+                }.font(.system(size: 10)).foregroundColor(muted).lineLimit(1).minimumScaleFactor(0.8)
+                    .frame(height: 20)
+                weekly
+            } else if entry.segment == 0 && !entry.blocks.isEmpty {
                 weekly
                 if #available(iOSApplicationExtension 17.0, *), pageCount > 1 {
                     Button(intent: UpdateScheduleIntent(startsNext: entry.startsNext, toggle: false,
@@ -264,7 +308,9 @@ struct ScheduleWidgetView: View {
                     }.buttonStyle(.plain).accessibilityLabel("查看后续节次，当前第\(firstRow)至\(lastRow)节，第\(page + 1)页，共\(pageCount)页")
                 }
             } else {
-                Text(entry.message).font(.system(size: 12)).foregroundColor(muted)
+                Text(entry.segment > 0 && entry.snapshot != nil && entry.week > 0 && !entry.expired && !entry.hasSegmentRows
+                     ? "时间表未设置第\(entry.segmentStart)节及之后的时间" : entry.message)
+                    .font(.system(size: 12)).foregroundColor(muted)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
@@ -390,6 +436,20 @@ struct IndependentScheduleWidget: Widget {
     }
 }
 
+struct StackedScheduleWidget: Widget {
+    let segment: Int
+    let title: String
+    let summary: String
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: WeekSelection.segmentKind(segment), provider: ScheduleProvider(segment: segment)) { entry in
+            ScheduleWidgetView(entry: entry)
+        }
+        .configurationDisplayName(Text(title))
+        .description(Text(summary))
+        .supportedFamilies([.systemLarge])
+    }
+}
+
 @main
 struct StudyHelperWidgets: WidgetBundle {
     var body: some Widget {
@@ -398,5 +458,10 @@ struct StudyHelperWidgets: WidgetBundle {
         if #available(iOSApplicationExtension 17.0, *) {
             IndependentScheduleWidget()
         }
+        StackedScheduleWidget(segment: 1, title: "课间学伴·白天课表", summary: "第1–6节。与午后和晚间课表叠放，上下轻扫查看全天课程。")
+        StackedScheduleWidget(segment: 2, title: "课间学伴·午后／傍晚课表", summary: "第7–12节，含傍晚课程。使用与白天课表相同的大号尺寸进行叠放。")
+        StackedScheduleWidget(segment: 3, title: "课间学伴·晚间课表", summary: "第13–18节，显示已设置的晚间节次；不足18节时显示至实际末节。")
+        StackedScheduleWidget(segment: 4, title: "课间学伴·延长课表19–24节", summary: "时间表超过18节时添加，与其他大号课表叠放，继续查看第19–24节。")
+        StackedScheduleWidget(segment: 5, title: "课间学伴·延长课表25–30节", summary: "时间表超过24节时添加。五张分段课表可覆盖完整的第1–30节。")
     }
 }
