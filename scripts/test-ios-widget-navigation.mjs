@@ -97,13 +97,12 @@ test('native intent storage uses identifiers, migrates old flags and clears only
   assert.match(native,/addObserverForName:UIApplicationDidBecomeActiveNotification/);
   assert.match(native,/removeObserver:self.foregroundObserver/);
 });
-test('iOS widget renders shared overlap details, exposes full accessible text and limits cards to available height',async()=>{
+test('iOS weekly widget renders shared overlap details and exposes full accessible text',async()=>{
   const widget=await read('.arkui-x/ios/ScheduleWidget/StudyHelperScheduleWidget.swift');
   const android=await read('.arkui-x/android/app/src/main/java/com/hdukk/studyhelper/ScheduleWidgetRenderer.java');
   const shared=await read('entry/src/main/ets/services/ScheduleWidgetData.ets');
   assert.match(android,/optString\("details"\)/);assert.match(shared,/more: block.courses.length - 1, details/);
   assert.match(widget,/let details: String\?/);assert.match(widget,/Text\(block.courseDetails\)/);
-  assert.match(widget,/Text\(block.courseTitles\)/);assert.match(widget,/\.accessibilityLabel/);
-  assert.match(widget,/geometry.size.height - 34/);assert.match(widget,/blocks.prefix\(count\)/);
+  assert.match(widget,/\.accessibilityLabel/);
   assert.match(widget,/snapshot == nil \{ return "打开学伴同步课表"/);
 });

@@ -199,8 +199,8 @@ test('widget preserves separate defaults, refresh does not toggle and midnight e
   assert.match(widget, /slot: max\(1, options.number\)/);
   assert.match(widget, /entry.endTime\(section\)/);
   assert.match(widget, /!entry.nextWeek && day == entry.day \? Color\(courseHex: "#EAF0DF"\)/);
-  assert.match(widget, /entry.page \+ 1\) % entry.pageCount/);
-  assert.match(widget, /\.last >= entry.firstRow && \$0.first <= entry.lastRow/);
+  assert.match(widget, /page \+ 1\) % pageCount/);
+  assert.match(widget, /\.last >= firstRow && \$0.first <= lastRow/);
   assert.match(widget, /week < first \|\| week > last/);
   assert.match(widget, /rotationEffect/);
 });
