@@ -328,4 +328,6 @@ test('widget includes configured periods and course sections and refreshes both 
   assert.match(widget,/to: focusDate/);
   const reloader=await source('.arkui-x/ios/app/StudyHelperWidgetReloader.swift');
   assert.match(reloader,/ofKind: "StudyHelperSchedule"/);assert.match(reloader,/ofKind: "StudyHelperNextWeekSchedule"/);
+  assert.match(reloader,/for segment in 1\.\.\.5/);
+  assert.ok(reloader.includes('"StudyHelperScheduleSegment.\\(segment)"'));
 });
