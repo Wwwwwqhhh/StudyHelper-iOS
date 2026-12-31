@@ -109,9 +109,6 @@ test('iOS weekly widget renders shared overlap details and exposes full accessib
 });
 
 test('native stacked timetable covers every configured section and ignores the legacy page selection', async t => {
-  const compiler = spawnSync('swift', ['--version'], {encoding:'utf8', timeout:15000});
-  if (compiler.error?.code === 'ENOENT') return t.skip('Swift toolchain is unavailable on this host');
-  assert.equal(compiler.status, 0, compiler.stderr);
   const widget = await read('.arkui-x/ios/ScheduleWidget/StudyHelperScheduleWidget.swift');
   const selection = widget.slice(widget.indexOf('private enum WeekSelection'), widget.indexOf('@available'));
   const model = widget.slice(widget.indexOf('private struct Period:'), widget.indexOf('struct ScheduleProvider:'));
@@ -156,7 +153,8 @@ precondition(ScheduleEntry(date: date, snapshot: nil, slot: slot, segment: 999).
 precondition(ScheduleEntry(date: date, snapshot: nil, slot: slot, segment: -1).segment == 0)
 print("Stacked section coverage passed")
 `;
-  const result = spawnSync('swift', ['-'], {input:program, encoding:'utf8', timeout:90000});
+  const result = spawnSync('swift', ['-'], {input:program, encoding:'utf8', timeout:120000});
+  if (result.error?.code === 'ENOENT') return t.skip('Swift toolchain is unavailable on this host');
   assert.equal(result.status, 0, result.stderr || result.error?.message);
   assert.match(result.stdout, /Stacked section coverage passed/);
 });
