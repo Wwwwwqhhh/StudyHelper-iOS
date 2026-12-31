@@ -318,9 +318,10 @@ test('widget cold and warm links reuse one root controller and the template navi
   const route=delegate.slice(delegate.indexOf('- (BOOL)routeStudyHelperURL:'));
   assert.match(route,/StudyHelperOpenSchedule/);
 });
-test('widget uses course-based row count, period times and refreshes both current and next week widgets',async()=>{
+test('widget includes configured periods and course sections and refreshes both week widgets',async()=>{
   const widget=await source('.arkui-x/ios/ScheduleWidget/StudyHelperScheduleWidget.swift');
-  assert.match(widget,/var rows: Int \{ max\(8, blocks.map/);
+  assert.match(widget,/let configured = snapshot\?\.periods\.map/);
+  assert.match(widget,/return max\(8, max\(configured, blocks.map/);
   assert.match(widget,/entry.startTime\(block.first\)/);assert.match(widget,/entry.endTime\(block.last\)/);
   assert.match(widget,/entry.dayLabel\(day\)/);assert.match(widget,/WidgetBundle/);
   assert.match(widget,/ScheduleProvider\(nextWeek: true\)/);

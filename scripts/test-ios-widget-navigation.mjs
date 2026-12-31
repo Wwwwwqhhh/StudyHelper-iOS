@@ -144,9 +144,9 @@ for total in [8, 12, 17, 18, 24, 30] {
     precondition(all.rows == total && all.pageCount(6) == (total + 5) / 6)
     precondition(all.lastRow(6) == total)
 }
-let crossing = CourseBlock(day: 0, first: 5, last: 14, title: "test", room: "", more: 0,
+private let crossing = CourseBlock(day: 0, first: 5, last: 14, title: "test", room: "", more: 0,
                            fill: "#DEEAD6", ink: "#294B34", details: nil)
-let snapshot = Snapshot(version: 1, startDate: "2026-12-28", term: "test", periods: [],
+private let snapshot = Snapshot(version: 1, startDate: "2026-12-28", term: "test", periods: [],
                         weeks: [CourseWeek(week: 1, blocks: [crossing])], firstWeek: nil, lastWeek: nil)
 for segment in 1...3 {
     let entry = ScheduleEntry(date: date, snapshot: snapshot, slot: slot, segment: segment)
