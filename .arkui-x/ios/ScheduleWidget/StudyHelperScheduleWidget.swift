@@ -436,17 +436,42 @@ struct IndependentScheduleWidget: Widget {
     }
 }
 
-struct StackedScheduleWidget: Widget {
-    let segment: Int
-    let title: String
-    let summary: String
+private func stackedScheduleConfiguration(segment: Int, title: String, summary: String) -> some WidgetConfiguration {
+    StaticConfiguration(kind: WeekSelection.segmentKind(segment), provider: ScheduleProvider(segment: segment)) { entry in
+        ScheduleWidgetView(entry: entry)
+    }
+    .configurationDisplayName(Text(title))
+    .description(Text(summary))
+    .supportedFamilies([.systemLarge])
+}
+
+struct DayScheduleWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: WeekSelection.segmentKind(segment), provider: ScheduleProvider(segment: segment)) { entry in
-            ScheduleWidgetView(entry: entry)
-        }
-        .configurationDisplayName(Text(title))
-        .description(Text(summary))
-        .supportedFamilies([.systemLarge])
+        stackedScheduleConfiguration(segment: 1, title: "课间学伴·白天课表", summary: "第1–6节。与午后和晚间课表叠放，上下轻扫查看全天课程。")
+    }
+}
+
+struct AfternoonScheduleWidget: Widget {
+    var body: some WidgetConfiguration {
+        stackedScheduleConfiguration(segment: 2, title: "课间学伴·午后／傍晚课表", summary: "第7–12节，含傍晚课程。使用与白天课表相同的大号尺寸进行叠放。")
+    }
+}
+
+struct EveningScheduleWidget: Widget {
+    var body: some WidgetConfiguration {
+        stackedScheduleConfiguration(segment: 3, title: "课间学伴·晚间课表", summary: "第13–18节，显示已设置的晚间节次；不足18节时显示至实际末节。")
+    }
+}
+
+struct ExtendedScheduleWidget: Widget {
+    var body: some WidgetConfiguration {
+        stackedScheduleConfiguration(segment: 4, title: "课间学伴·延长课表19–24节", summary: "时间表超过18节时添加，与其他大号课表叠放，继续查看第19–24节。")
+    }
+}
+
+struct LateScheduleWidget: Widget {
+    var body: some WidgetConfiguration {
+        stackedScheduleConfiguration(segment: 5, title: "课间学伴·延长课表25–30节", summary: "时间表超过24节时添加。五张分段课表可覆盖完整的第1–30节。")
     }
 }
 
@@ -458,10 +483,10 @@ struct StudyHelperWidgets: WidgetBundle {
         if #available(iOSApplicationExtension 17.0, *) {
             IndependentScheduleWidget()
         }
-        StackedScheduleWidget(segment: 1, title: "课间学伴·白天课表", summary: "第1–6节。与午后和晚间课表叠放，上下轻扫查看全天课程。")
-        StackedScheduleWidget(segment: 2, title: "课间学伴·午后／傍晚课表", summary: "第7–12节，含傍晚课程。使用与白天课表相同的大号尺寸进行叠放。")
-        StackedScheduleWidget(segment: 3, title: "课间学伴·晚间课表", summary: "第13–18节，显示已设置的晚间节次；不足18节时显示至实际末节。")
-        StackedScheduleWidget(segment: 4, title: "课间学伴·延长课表19–24节", summary: "时间表超过18节时添加，与其他大号课表叠放，继续查看第19–24节。")
-        StackedScheduleWidget(segment: 5, title: "课间学伴·延长课表25–30节", summary: "时间表超过24节时添加。五张分段课表可覆盖完整的第1–30节。")
+        DayScheduleWidget()
+        AfternoonScheduleWidget()
+        EveningScheduleWidget()
+        ExtendedScheduleWidget()
+        LateScheduleWidget()
     }
 }
